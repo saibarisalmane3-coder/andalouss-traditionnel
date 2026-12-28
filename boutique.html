@@ -69,3 +69,59 @@ set('.quote p',t.projectText);document.querySelectorAll('.shop-product').forEach
   apply(select.value);
 })();</script>
 </body></html>
+
+<script>
+(function(){
+  if(window.__atdTenModelsPagination)return;
+  window.__atdTenModelsPagination=true;
+  var PAGE_SIZE=10;
+  var host=document.querySelector('#shopResults');
+  var filters=document.querySelector('#shopFilters');
+  if(!host)return;
+  var style=document.createElement('style');
+  style.textContent='#atdPagination{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:28px auto 0;max-width:100%;font-family:inherit}#atdPagination .atd-page-info{width:100%;text-align:center;color:#7d756a;font-size:13px;margin-bottom:7px}#atdPagination button{border:1px solid #b6a890;background:#fff;color:#254b45;border-radius:8px;padding:9px 13px;cursor:pointer;font:inherit}#atdPagination button.active{background:#254b45;color:#fff;border-color:#254b45;font-weight:700}#atdPagination button:disabled{opacity:.4;cursor:not-allowed}';
+  document.head.appendChild(style);
+  var pagination=document.createElement('nav');
+  pagination.id='atdPagination';
+  pagination.setAttribute('aria-label','Pagination des modèles');
+  host.insertAdjacentElement('afterend',pagination);
+  var urlParams=new URLSearchParams(location.search);
+  var currentPage=Math.max(1,parseInt(urlParams.get('page')||'1',10)||1);
+  var scheduled=false;
+  function getLanguage(){return (document.documentElement.lang||'fr').toLowerCase().slice(0,2)}
+  function textFor(page,totalPages,totalItems){
+    var lang=getLanguage();
+    if(lang==='ar')return {info:'الصفحة '+page+' من '+totalPages+' · '+totalItems+' منتج · 10 نماذج في الصفحة',previous:'السابق',next:'التالي'};
+    if(lang==='en')return {info:'Page '+page+' of '+totalPages+' · '+totalItems+' products · 10 models per page',previous:'Previous',next:'Next'};
+    return {info:'Page '+page+' sur '+totalPages+' · '+totalItems+' produits · 10 modèles par page',previous:'Précédente',next:'Suivante'};
+  }
+  function updateUrl(page){
+    var url=new URL(location.href);
+    if(page>1)url.searchParams.set('page',String(page));else url.searchParams.delete('page');
+    history.replaceState({},'',url);
+  }
+  function render(){
+    var cards=Array.prototype.slice.call(host.children);
+    var totalItems=cards.length;
+    var totalPages=Math.max(1,Math.ceil(totalItems/PAGE_SIZE));
+    if(currentPage>totalPages)currentPage=totalPages;
+    var start=(currentPage-1)*PAGE_SIZE;
+    cards.forEach(function(card,index){card.style.display=index>=start&&index<start+PAGE_SIZE?'':'none'});
+    if(totalPages<=1){pagination.innerHTML='';return}
+    var labels=textFor(currentPage,totalPages,totalItems);
+    var html='<div class="atd-page-info">'+labels.info+'</div>';
+    html+='<button type="button" data-page="'+(currentPage-1)+'" '+(currentPage===1?'disabled':'')+'>'+labels.previous+'</button>';
+    for(var page=1;page<=totalPages;page++)html+='<button type="button" data-page="'+page+'" class="'+(page===currentPage?'active':'')+'" aria-label="Page '+page+'" '+(page===currentPage?'aria-current="page"':'')+'>'+page+'</button>';
+    html+='<button type="button" data-page="'+(currentPage+1)+'" '+(currentPage===totalPages?'disabled':'')+'>'+labels.next+'</button>';
+    pagination.innerHTML=html;
+    pagination.querySelectorAll('button[data-page]').forEach(function(button){button.addEventListener('click',function(){var nextPage=Number(this.dataset.page);if(nextPage<1||nextPage>totalPages)return;currentPage=nextPage;updateUrl(currentPage);render();window.scrollTo({top:host.getBoundingClientRect().top+window.scrollY-30,behavior:'smooth'})})});
+  }
+  function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(function(){scheduled=false;render()})}
+  if(filters)filters.querySelectorAll('button').forEach(function(button){button.addEventListener('click',function(){currentPage=1;updateUrl(1);schedule()})});
+  new MutationObserver(schedule).observe(host,{childList:true});
+  window.addEventListener('popstate',function(){currentPage=Math.max(1,parseInt(new URL(location.href).searchParams.get('page')||'1',10)||1);render()});
+  var languageSelect=document.querySelector('#shopLang');
+  if(languageSelect)languageSelect.addEventListener('change',function(){setTimeout(schedule,0)});
+  render();
+})();
+</script>
